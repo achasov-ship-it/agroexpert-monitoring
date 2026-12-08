@@ -77,7 +77,7 @@ if count == 0:
 
 print(f"Знайдено знімків Sentinel-2 за {window_days} діб: {count}")
 
-# 4. Розрахунок опадів за останні 30 діб (ERA5-Land) та спектральних індексів
+# 4. Розрахунок опадів за останні 30 діб (ERA5-Land) по центроїду кожного поля
 era_start = (end_date - timedelta(days=30)).strftime('%Y-%m-%d')
 precip_30d = (ee.ImageCollection('ECMWF/ERA5_LAND/DAILY_AGGR')
               .filterDate(era_start, end_date.strftime('%Y-%m-%d'))
@@ -88,9 +88,11 @@ precip_30d = (ee.ImageCollection('ECMWF/ERA5_LAND/DAILY_AGGR')
 
 reducer = ee.Reducer.mean().combine(reducer2=ee.Reducer.median(), sharedInputs=True)
 stats_spectral = composite.select(['NDVI', 'NDMI', 'BSI']).reduceRegions(collection=fc, reducer=reducer, scale=10).getInfo()
-stats_precip = precip_30d.reduceRegions(collection=fc, reducer=ee.Reducer.mean(), scale=11132).getInfo()
 
-precip_map = {f['properties']['Поле']: f['properties'].get('mean') for f in stats_precip['features']}
+fc_centroids = fc.map(lambda f: f.centroid(maxError=10))
+stats_precip = precip_30d.reduceRegions(collection=fc_centroids, reducer=ee.Reducer.first(), scale=11132).getInfo()
+
+precip_map = {f['properties']['Поле']: f['properties'].get('first') for f in stats_precip['features']}
 
 # Функція агрономічної інтерпретації стану поля
 def classify_state(ndvi):
@@ -151,7 +153,7 @@ qml_content = """<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>
   </renderer-v2>
   <labeling type="simple">
     <settings calloutType="simple">
-      <text-style fieldName="Поле || '\n' || round(NDVI_серед, 2)" fontSize="8" fontFamily="Arial" isExpression="1" textColor="0,0,0,255">
+      <text-style fieldName="Поле || '\\n' || round(NDVI_серед, 2)" fontSize="8" fontFamily="Arial" isExpression="1" textColor="0,0,0,255">
         <text-buffer bufferDraw="1" bufferSize="0.8" bufferColor="255,255,255,255"/>
       </text-style>
     </settings>
