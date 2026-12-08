@@ -1,0 +1,43 @@
+name: Автооновлення супутникових даних
+
+on:
+  schedule:
+    # Запуск кожні 5 днів о 06:00 UTC (08:00 за Києвом)
+    - cron: '0 6 */5 * *'
+  workflow_dispatch: # Можливість запустити вручну кнопкою
+
+jobs:
+  update-monitoring:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Завантаження репозиторію
+        uses: actions/checkout@v4
+
+      - name: Налаштування Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Встановлення бібліотек
+        run: |
+          pip install -r requirements.txt
+
+      - name: Створення ключа GEE із секрету
+        run: |
+          echo '${{ secrets.GEE_KEY_JSON }}' > gee-key.json
+
+      - name: Запуск розрахунку Sentinel-2 та ERA5
+        run: |
+          python monitor.py
+
+      - name: Видалення тимчасового ключа
+        if: always()
+        run: |
+          rm -f gee-key.json
+
+      - name: Збереження оновлених звітів у GitHub
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "Agroexpert Bot"
+          git add report.csv fields_monitoring.gpkg fields_monitoring.qml map_ndvi.png
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Автооновлення даних моніторингу" && git push)
