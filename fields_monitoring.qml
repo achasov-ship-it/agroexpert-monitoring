@@ -16,8 +16,7 @@
   </renderer-v2>
   <labeling type="simple">
     <settings calloutType="simple">
-      <text-style fieldName="Поле || '
-' || round(NDVI_серед, 2)" fontSize="8" fontFamily="Arial" isExpression="1" textColor="0,0,0,255">
+      <text-style fieldName="Поле || '\n' || round(NDVI_серед, 2)" fontSize="8" fontFamily="Arial" isExpression="1" textColor="0,0,0,255">
         <text-buffer bufferDraw="1" bufferSize="0.8" bufferColor="255,255,255,255"/>
       </text-style>
     </settings>
